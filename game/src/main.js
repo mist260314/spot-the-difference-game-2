@@ -13,6 +13,15 @@ import {
 import { drawScene } from './scenes.js';
 import { shotFromQuery } from './shots.js';
 import * as audio from './audio.js';
+import {
+  applyAtelierFinish, applyStageFinish, drawDecoFrame, drawGutterSpine, gradeFor,
+} from './atelier.js';
+import { drawProps } from './props.js';
+import {
+  drawStoryFlourish, drawGradeStamp, drawEpilogue, drawHookLine,
+  gradeForRun, storyFor, whisperFor,
+} from './storybook.js';
+import { soundscape } from './soundscapes.js';
 
 const W = 1280, H = 800;
 const PANEL_Y = 78;
@@ -100,7 +109,9 @@ function startRun(level = 0) {
   effects = [];
   audio.sfxWhoosh();
   audio.startPad(levelOf(g).id);
-  announce(`${levelOf(g).name}. Find ${levelOf(g).diffs.length} differences.`);
+  soundscape.setMuted(g.muted);
+  soundscape.start(levelOf(g).id);
+  announce(`${levelOf(g).name}. Find ${levelOf(g).diffs.length} differences. ${storyFor(levelOf(g).id).hook}`);
 }
 function applyShot(s) {
   if (s.records) records = sanitizeRecords(s.records, LEVEL_IDS);
@@ -222,11 +233,16 @@ function frame() {
   rr(7, 7, W - 14, H - 14, 18); ctx.stroke();
   ctx.strokeStyle = 'rgba(160,148,230,0.18)';
   rr(12, 12, W - 24, H - 24, 14); ctx.stroke();
+  applyStageFinish(ctx, 0, 0, W, H, levelOf(g).id);
   ctx.save();
   if (shake > 0 && !reducedMotion) ctx.translate((Math.random() - 0.5) * shake * 7, (Math.random() - 0.5) * shake * 5);
 
   drawHud(t);
   drawPanels(t);
+  // Book gutter between the pictures + gilt deco frame around the
+  // stage, in the current scene's frame colour.
+  drawGutterSpine(ctx, W / 2, PANEL_Y, PANEL_H, gradeFor(levelOf(g).id));
+  drawDecoFrame(ctx, 7, 7, W - 14, H - 14, gradeFor(levelOf(g).id), 0.5);
   drawStory(t);
   drawFooter(t);
   drawWordFlies(t);
@@ -301,6 +317,12 @@ function drawPanels(t) {
     ctx.fillStyle = noisePattern;
     ctx.fillRect(x, PANEL_Y, PANEL_W, PANEL_H);
     ctx.restore();
+    // Atelier finish + set dressing, identical on both panels: print
+    // grade, haze, volumetric light, dust, paper grain, vignette, then
+    // edge/sky props. All of it sits under the gold found-rings.
+    const finishT = reducedMotion ? 2.35 : t;
+    applyAtelierFinish(ctx, x, PANEL_Y, PANEL_W, PANEL_H, lv.id, finishT);
+    drawProps(ctx, x, PANEL_Y, PANEL_W, PANEL_H, lv.id, finishT);
     // panel label (hidden on the title screen, where the title band sits)
     if (g.mode !== 'title') pill(x + 12, PANEL_Y + 12, 92, 28, 'rgba(13,10,36,0.72)');
     if (g.mode !== 'title') text(p === 0 ? 'ORIGINAL' : 'CHANGED', x + 58, PANEL_Y + 27, 13, p === 0 ? '#cfe8ff' : '#ffd166', 'center', 900);
@@ -568,6 +590,7 @@ function drawComboBanner(t) {
 function drawStory(t) {
   const y = 632;
   pill(24, y, W - 48, 86, 'rgba(20,16,48,0.88)', 'rgba(160,148,230,0.4)');
+  drawStoryFlourish(ctx, 24, y, W - 48, 86, levelOf(g).id, reducedMotion ? 2.35 : t);
   text('THE STORY SO FAR — every difference is a word', 48, y + 17, 12.5, '#a89ad8', 'left', 900);
   const lvTotal = levelOf(g).diffs.length;
   text(`${g.found.size} / ${lvTotal} WORDS REVEALED`, W - 48, y + 17, 12.5, '#ffd166', 'right', 900);
@@ -740,6 +763,7 @@ function drawIntro(t) {
   text(`LEVEL ${g.level + 1} · ${lv.name.toUpperCase()} ${lv.sub.toUpperCase()}`, 640, 112, 19, '#ffe9a8', 'center', 900);
   text(`${lv.seedLine}  Find ${lv.diffs.length} differences.`, 640, 136, 15.5, '#efeaff', 'center', 600, 'Georgia, serif');
   ctx.globalAlpha = 1;
+  drawHookLine(ctx, 640, 172, lv.id, a * 0.95);
 }
 
 function drawEndCard(t) {
@@ -786,6 +810,15 @@ function drawEndCard(t) {
       } else line = line ? `${line} ${w}` : w;
     }
     text(line, 640, ly, 18, '#cfc6f5', 'center', 600, 'Georgia, serif');
+  }
+  if (g.mode === 'clear' || g.mode === 'complete') {
+    // Editor's verdict stamp + the scene's moral, storybook layer.
+    const tier = gradeForRun({
+      accuracy: accuracy(g), timeLeftFrac: g.timeLeft / lv.time,
+      hintsUsed: g.hintsUsedLevel, wrong: g.wrong,
+    });
+    drawGradeStamp(ctx, 868, 262, 46, tier, Math.max(0, t - endCardAt - 0.55));
+    text(`— ${storyFor(lv.id).moral} —`, 640, 440, 13, '#a89ad8', 'center', 700, 'Georgia, serif');
   }
   text(`Score ${g.score.toLocaleString()}   ·   Accuracy ${accuracy(g)}%${g.bonus ? `   ·   Time bonus +${g.bonus}` : ''}${g.perfectBonus ? `   ·   PERFECT +${g.perfectBonus}` : ''}`,
     640, 462, 17, '#ffd166', 'center', 800);
@@ -880,18 +913,18 @@ function pressButton(id) {
   audio.ensureAudio(); audio.sfxClick();
   if (id === 'start') startRun(0);
   else if (id.startsWith('level-')) startRun(Number(id.slice(6)));
-  else if (id === 'next') { nextLevel(g); beginPlay(g); introAt = now(); effects = []; audio.sfxWhoosh(); audio.startPad(levelOf(g).id); }
-  else if (id === 'retry') { const lv = g.level; startLevel(g, lv); beginPlay(g); introAt = now(); effects = []; audio.startPad(levelOf(g).id); }
+  else if (id === 'next') { nextLevel(g); beginPlay(g); introAt = now(); effects = []; audio.sfxWhoosh(); audio.startPad(levelOf(g).id); soundscape.start(levelOf(g).id); }
+  else if (id === 'retry') { const lv = g.level; startLevel(g, lv); beginPlay(g); introAt = now(); effects = []; audio.startPad(levelOf(g).id); soundscape.start(levelOf(g).id); }
   else if (id === 'again') startRun(0);
-  else if (id === 'menu') { audio.stopPad(); resetAttract(); }
+  else if (id === 'menu') { audio.stopPad(); soundscape.stop(); resetAttract(); }
   else if (id === 'hint') doHint();
   else if (id === 'lens') lensToggle = !lensToggle;
-  else if (id === 'mute') { g.muted = !g.muted; audio.setMuted(g.muted); }
+  else if (id === 'mute') { g.muted = !g.muted; audio.setMuted(g.muted); soundscape.setMuted(g.muted); }
   else if (id === 'close-help') showHelp = false;
 }
 function doHint() {
   const diff = useHint(g);
-  if (diff) { audio.sfxHint(); announce('The firefly is circling a difference.'); }
+  if (diff) { audio.sfxHint(); announce(`The firefly is circling a difference. ${whisperFor(levelOf(g).id, g.hintsUsedLevel)}`); }
 }
 canvas.addEventListener('pointermove', (ev) => { const p = toGame(ev); mouse.x = p.x; mouse.y = p.y; });
 canvas.addEventListener('pointerdown', (ev) => {
@@ -928,7 +961,7 @@ window.addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase();
   if (k === 'z' && !ev.repeat) lensToggle = !lensToggle;
   else if (k === 'h') { audio.ensureAudio(); doHint(); }
-  else if (k === 'm') { g.muted = !g.muted; audio.setMuted(g.muted); }
+  else if (k === 'm') { g.muted = !g.muted; audio.setMuted(g.muted); soundscape.setMuted(g.muted); }
   else if (k === '?') showHelp = !showHelp;
   else if (k === ' ' || k === 'enter') {
     ev.preventDefault(); audio.ensureAudio();
