@@ -102,6 +102,31 @@ finished like a printed picture book rather than a vector prototype:
   context tests prove identical draw calls on both panels.
 - Sound is WebAudio-synthesised: a soft ambient pad per scene, a chime
   rising with your combo, a pentatonic sparkle as each word flies home.
+- **Atelier finish layer** (`game/src/atelier.js`): after each diorama,
+  a print-shop pass — split-tone colour grade per scene, paper-fibre
+  grain tile, atmospheric haze, volumetric light (lighthouse beam,
+  aurora curtains, desert sun-shafts, lantern glow, underwater
+  caustics, carnival searchlights), drifting dust motes, vignette, an
+  art-deco gilt frame and a book-gutter spine between the pictures.
+- **Set dressing** (`game/src/props.js`): 21 parametric prop painters —
+  paper lanterns, sailboats, a torii, stone lanterns, a telescope,
+  constellations, a camel train, temple columns, a ferris wheel, a
+  carousel horse, balloons, bunting, maple and pine boughs, gulls,
+  jellyfish, bubbles, dune grass, cacti, rope coils, snowdrifts —
+  placed only in safe zones (sky band, side edges, foreground corners)
+  from a fixed per-scene table, identical on both panels, so dressing
+  can never mask or fake a difference. Tests enforce the safe zones.
+- **Storybook layer** (`game/src/storybook.js`): every scene opens
+  with a micro-suspense hook that accuses the picture, hints whisper
+  narration, clearing a scene earns an editor's grade stamp (S–D)
+  thumped onto the end card beside the scene's moral, and markers use
+  colour-blind-safe double encoding — shape plus pattern, never hue
+  alone.
+- **Soundscapes** (`game/src/soundscapes.js`): each scene has its own
+  synthesised room tone — harbour water, alpine wind chimes, desert
+  wind, Kyoto rain with a far temple bell, muffled underwater
+  pressure, a distant calliope — filtered-noise beds with slow swells
+  and sparse notes, degrading to silence without a user gesture.
 
 ## Screenshot guide
 
@@ -132,7 +157,10 @@ drift apart. The rules live in a pure engine (`game/src/engine.js`)
 with no DOM, which lets `tests.mjs` play whole levels headlessly
 (584 checks: engine rules, star rating, retention records, ambient and
 grade layers byte-identical on both panels, one narrative gag per
-scene). `main.ts` preflight cross-checks this README's numbers against
+scene), and `tests-atelier.mjs` adds 132 checks over the finish,
+props, storybook and soundscape layers — palette validity, prop
+safe zones, panel symmetry of every new draw pass, story-copy
+completeness, grade tiers and silent-safe audio. `main.ts` preflight cross-checks this README's numbers against
 the level data before writing the dossier, so the text can never go
 stale against the game.
 
@@ -141,6 +169,7 @@ stale against the game.
 ```sh
 node serve.ts          # then open http://localhost:8080
 node tests.mjs         # headless engine tests
+node tests-atelier.mjs # finish/props/storybook/soundscape tests
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # build the dossier
 ```
 
