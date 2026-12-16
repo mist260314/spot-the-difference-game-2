@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SECOND LOOK — spot the difference, rewrite the story</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #120e2a; }
+  body { display: grid; place-items: center; }
+  #game { display: block; touch-action: none; cursor: pointer; border-radius: 6px;
+          box-shadow: 0 18px 70px rgba(0,0,0,0.65); }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden;
+            clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="SECOND LOOK spot the difference game: two near-identical procedural pictures side by side. Click each difference in either picture to stamp a gold ring on both and reveal a word of the story. Hold Z for a magnifier lens showing the same spot in both pictures, press H for a hint firefly, arrow keys and Enter play by keyboard, M mutes. Six scenes from a lantern harbor to a midnight carnival."></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
