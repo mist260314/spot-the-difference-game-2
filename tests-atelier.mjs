@@ -314,6 +314,68 @@ check('each scene sounds different',
   check('engine muted flag', engine.isMuted() === false);
 }
 
+// --- subtraction pass: ornament stays quiet ----------------------------
+// The finish layer must never shout over the clues: dust motes, deco
+// gilt and story flourishes all cap their alpha well below the gold
+// markers, and the grade table's grain/vignette stay gentle.
+{
+  const alphasOf = (ctx) => {
+    const out = [];
+    for (const [m, ...args] of ctx.calls) {
+      for (const v of args) {
+        if (typeof v === 'string') {
+          const mm = v.match(/rgba\(\d+,\d+,\d+,([0-9.]+)\)/);
+          if (mm) out.push(Number(mm[1]));
+        }
+      }
+      void m;
+    }
+    return out;
+  };
+  // property sets (fillStyle/strokeStyle) are plain fields on the mock,
+  // so wrap it in a proxy that records style assignments too
+  const styleRecorder = () => {
+    const inner = mockCtx();
+    const styles = [];
+    const ctx = new Proxy(inner, {
+      set: (obj, prop, v) => {
+        if ((prop === 'fillStyle' || prop === 'strokeStyle') && typeof v === 'string') styles.push(v);
+        obj[prop] = v;
+        return true;
+      },
+      get: (obj, prop) => obj[prop],
+    });
+    return { ctx, styles };
+  };
+  const styleAlphas = (styles) => styles
+    .map((v) => v.match(/rgba\(\d+,\d+,\d+,([0-9.]+)\)/))
+    .filter(Boolean).map((mm) => Number(mm[1]));
+  {
+    const { ctx, styles } = styleRecorder();
+    drawDustMotes(ctx, 0, 0, 604, 540, gradeFor('carnival'), 2.35);
+    const a = styleAlphas(styles);
+    check('dust motes stay faint (alpha <= 0.22)', a.length > 0 && Math.max(...a) <= 0.22);
+    check('dust mote count is sparse', ctx.calls.filter(([m]) => m === 'arc').length <= 30);
+  }
+  {
+    const { ctx, styles } = styleRecorder();
+    drawDecoFrame(ctx, 7, 7, 1266, 786, gradeFor('carnival'), 0.5);
+    drawGutterSpine(ctx, 640, 78, 540, gradeFor('kyoto'));
+    const a = styleAlphas(styles);
+    check('deco gilt stays quiet (alpha <= 0.72)', a.length > 0 && Math.max(...a) <= 0.72);
+  }
+  {
+    const { ctx, styles } = styleRecorder();
+    drawStoryFlourish(ctx, 24, 626, 1232, 98, 'kyoto', 2.35);
+    const a = styleAlphas(styles);
+    check('story flourish whispers (alpha <= 0.46)', a.length > 0 && Math.max(...a) <= 0.46);
+  }
+  check('grade grain stays gentle', GRADE_IDS.every((id) => GRADES[id].grain <= 0.04));
+  check('grade vignette stays gentle', GRADE_IDS.every((id) => GRADES[id].vignette <= 0.32));
+  check('grade haze stays gentle', GRADE_IDS.every((id) => GRADES[id].hazeAlpha <= 0.16));
+  void alphasOf;
+}
+
 console.log(`tests-atelier: ${passed} passed, ${failed} failed`);
 if (failed > 0) {
   console.error(`failures: ${failures.join('; ')}`);
