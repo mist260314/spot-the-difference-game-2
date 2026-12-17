@@ -298,5 +298,35 @@ for (const [name, s] of Object.entries(SHOTS)) {
     'hint pose is the sunken temple with the firefly out');
 }
 
+// Subtraction pass contracts: the drawn ring shrank, the rules did not.
+// Hit circles stay generous, the near-miss buffer still forgives, the
+// hint firefly is usable from the first second, and level 1 stays the
+// gentle on-ramp (biggest, most obvious differences first).
+{
+  for (const lv of LEVELS) {
+    ok(lv.diffs.every((d) => d.r >= 32), `${lv.id} hit radius at least 32px`);
+  }
+  ok(LEVELS[0].diffs.every((d) => d.r >= 36), 'level 1 differences are the most generous');
+  const g = fresh(0);
+  const d0 = LEVELS[0].diffs[0];
+  const edge = E.clickAt(g, 0, d0.x + d0.r - 2, d0.y);
+  ok(edge.type === 'found' && edge.diff.id === d0.id, 'click near hit-circle edge still finds');
+  const g2 = fresh(0);
+  const scoreBefore = g2.score, timeBefore = g2.timeLeft;
+  const near = E.clickAt(g2, 1, d0.x + d0.r + 10, d0.y);
+  ok(near.type === 'near' && g2.score === scoreBefore && g2.timeLeft === timeBefore,
+    'near-miss buffer forgives with no penalty');
+  const g3 = fresh(0);
+  ok(g3.hints === 3, 'three hint lanterns from the start');
+  const hinted = E.useHint(g3);
+  ok(!!hinted && g3.hintTarget === hinted.id, 'hint usable immediately, no cooldown');
+  // nearest unfound wins where hit circles approach each other: a click
+  // closer to one centre than any other resolves to that difference
+  const g4 = fresh(5);
+  const target = LEVELS[5].diffs[7];
+  const ev = E.clickAt(g4, 0, target.x + 6, target.y - 6);
+  ok(ev.type === 'found' && ev.diff.id === target.id, 'click resolves to nearest difference');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
