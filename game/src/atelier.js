@@ -113,48 +113,48 @@ export const GRADES = {
     name: 'Lantern Harbor',
     shadow: '#1d2a5e', highlight: '#ffb35c',
     washAlpha: 0.10, keyX: 0.82, keyY: 0.16, keyColor: '#ffd9a0',
-    beam: 'lighthouse', haze: '#7d8fd0', hazeAlpha: 0.16,
-    dust: '#ffe3b3', vignette: 0.30, grain: 0.050,
+    beam: 'lighthouse', haze: '#7d8fd0', hazeAlpha: 0.12,
+    dust: '#ffe3b3', vignette: 0.24, grain: 0.032,
     frame: '#e8b45a', frameDark: '#7a5410',
   },
   alpine: {
     name: 'Alpine Observatory',
     shadow: '#14264d', highlight: '#8ef0d2',
     washAlpha: 0.09, keyX: 0.50, keyY: 0.05, keyColor: '#c8ffe9',
-    beam: 'aurora', haze: '#5f7fc9', hazeAlpha: 0.14,
-    dust: '#d8f6ff', vignette: 0.34, grain: 0.045,
+    beam: 'aurora', haze: '#5f7fc9', hazeAlpha: 0.11,
+    dust: '#d8f6ff', vignette: 0.28, grain: 0.030,
     frame: '#b9d9e8', frameDark: '#33566b',
   },
   desert: {
     name: 'Desert Caravan',
     shadow: '#5e3418', highlight: '#ffe3a3',
     washAlpha: 0.11, keyX: 0.50, keyY: 0.02, keyColor: '#fff3cf',
-    beam: 'sunshaft', haze: '#e8c48a', hazeAlpha: 0.18,
-    dust: '#ffedbe', vignette: 0.26, grain: 0.060,
+    beam: 'sunshaft', haze: '#e8c48a', hazeAlpha: 0.14,
+    dust: '#ffedbe', vignette: 0.21, grain: 0.038,
     frame: '#e0a458', frameDark: '#7c4a14',
   },
   kyoto: {
     name: 'Kyoto Alley',
     shadow: '#3a1d3e', highlight: '#ff9d6b',
     washAlpha: 0.10, keyX: 0.18, keyY: 0.22, keyColor: '#ffc49a',
-    beam: 'lantern', haze: '#9a6a8e', hazeAlpha: 0.13,
-    dust: '#ffd9c2', vignette: 0.32, grain: 0.050,
+    beam: 'lantern', haze: '#9a6a8e', hazeAlpha: 0.10,
+    dust: '#ffd9c2', vignette: 0.26, grain: 0.032,
     frame: '#e88a5a', frameDark: '#6e3418',
   },
   temple: {
     name: 'Sunken Temple',
     shadow: '#06283d', highlight: '#5fe8d8',
     washAlpha: 0.12, keyX: 0.50, keyY: 0.0, keyColor: '#b8fff2',
-    beam: 'caustic', haze: '#2e7d96', hazeAlpha: 0.20,
-    dust: '#c2f5ec', vignette: 0.38, grain: 0.040,
+    beam: 'caustic', haze: '#2e7d96', hazeAlpha: 0.15,
+    dust: '#c2f5ec', vignette: 0.31, grain: 0.027,
     frame: '#5fc9b8', frameDark: '#14524a',
   },
   carnival: {
     name: 'Midnight Carnival',
     shadow: '#2a144d', highlight: '#ff8fd0',
     washAlpha: 0.10, keyX: 0.50, keyY: 0.12, keyColor: '#ffd2ec',
-    beam: 'starlight', haze: '#7a5fc9', hazeAlpha: 0.15,
-    dust: '#ffe0f2', vignette: 0.36, grain: 0.050,
+    beam: 'starlight', haze: '#7a5fc9', hazeAlpha: 0.11,
+    dust: '#ffe0f2', vignette: 0.29, grain: 0.032,
     frame: '#e8a4d8', frameDark: '#5e2a52',
   },
 };
@@ -586,7 +586,7 @@ export function moteField(count, seed) {
     motes.push({
       u: hash01(seed + i * 5 + 1),
       v: hash01(seed + i * 5 + 2),
-      r: 0.9 + hash01(seed + i * 5 + 3) * 2.1,
+      r: 0.8 + hash01(seed + i * 5 + 3) * 1.6,
       speed: 0.008 + hash01(seed + i * 5 + 4) * 0.02,
       sway: hash01(seed + i * 5 + 5) * TAU,
     });
@@ -594,7 +594,7 @@ export function moteField(count, seed) {
   return motes;
 }
 
-export function drawDustMotes(ctx, x, y, w, h, grade, t, count = 46) {
+export function drawDustMotes(ctx, x, y, w, h, grade, t, count = 26) {
   const motes = moteField(count, 4242);
   ctx.save();
   for (const m of motes) {
@@ -603,7 +603,7 @@ export function drawDustMotes(ctx, x, y, w, h, grade, t, count = 46) {
     const px = x + m.u * w + Math.sin(t * 0.5 + m.sway) * 7;
     const py = y + v * h;
     const centreDist = Math.hypot(m.u - 0.5, v - 0.5) * 2;
-    const alpha = 0.10 + 0.30 * smoothstep(0.25, 0.95, centreDist);
+    const alpha = 0.05 + 0.16 * smoothstep(0.25, 0.95, centreDist);
     ctx.fillStyle = rgba(grade.dust, alpha);
     ctx.beginPath();
     ctx.arc(px, py, m.r, 0, TAU);
@@ -641,8 +641,8 @@ function decoCorner(ctx, cx, cy, sx, sy, grade, scale) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(sx * scale, sy * scale);
-  ctx.strokeStyle = rgba(grade.frame, 0.92);
-  ctx.lineWidth = 2.2 / scale;
+  ctx.strokeStyle = rgba(grade.frame, 0.48);
+  ctx.lineWidth = 1.9 / scale;
   ctx.lineCap = 'round';
   // Stepped L brackets, shrinking toward the corner.
   const steps = [
@@ -658,8 +658,8 @@ function decoCorner(ctx, cx, cy, sx, sy, grade, scale) {
     ctx.stroke();
   }
   // Sunburst fan in the corner pocket.
-  ctx.strokeStyle = rgba(grade.frame, 0.75);
-  ctx.lineWidth = 1.6 / scale;
+  ctx.strokeStyle = rgba(grade.frame, 0.36);
+  ctx.lineWidth = 1.4 / scale;
   for (let i = 0; i <= 4; i++) {
     const ang = (i / 4) * (Math.PI / 2);
     ctx.beginPath();
@@ -674,8 +674,8 @@ function decoCorner(ctx, cx, cy, sx, sy, grade, scale) {
   ctx.save();
   ctx.translate(20, 20);
   ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = grade.frame;
-  ctx.fillRect(-4, -4, 8, 8);
+  ctx.fillStyle = rgba(grade.frame, 0.65);
+  ctx.fillRect(-3.4, -3.4, 6.8, 6.8);
   ctx.fillStyle = grade.frameDark;
   ctx.fillRect(-1.8, -1.8, 3.6, 3.6);
   ctx.restore();
@@ -685,19 +685,19 @@ function decoCorner(ctx, cx, cy, sx, sy, grade, scale) {
 export function drawDecoFrame(ctx, x, y, w, h, grade, scale = 1) {
   ctx.save();
   // Double gilt rule.
-  ctx.strokeStyle = rgba(grade.frame, 0.55);
-  ctx.lineWidth = 1.6;
-  ctx.strokeRect(x, y, w, h);
   ctx.strokeStyle = rgba(grade.frame, 0.28);
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(x, y, w, h);
+  ctx.strokeStyle = rgba(grade.frame, 0.15);
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 5, y + 5, w - 10, h - 10);
   // Diamond studs along the long edges, skipping the corners.
-  ctx.fillStyle = rgba(grade.frame, 0.8);
+  ctx.fillStyle = rgba(grade.frame, 0.38);
   const stud = (sx, sy) => {
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-3, -3, 6, 6);
+    ctx.fillRect(-2.5, -2.5, 5, 5);
     ctx.restore();
   };
   const nx = Math.max(2, Math.floor(w / 118));
@@ -726,12 +726,12 @@ export function drawGutterSpine(ctx, cx, y, h, grade) {
   ctx.save();
   const grad = ctx.createLinearGradient(cx - 9, y, cx + 9, y);
   grad.addColorStop(0, 'rgba(6,4,20,0)');
-  grad.addColorStop(0.5, rgba(grade.frameDark, 0.55));
+  grad.addColorStop(0.5, rgba(grade.frameDark, 0.38));
   grad.addColorStop(1, 'rgba(6,4,20,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(cx - 9, y, 18, h);
-  ctx.strokeStyle = rgba(grade.frame, 0.7);
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = rgba(grade.frame, 0.38);
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(cx, y + 14);
   ctx.lineTo(cx, y + h - 14);
@@ -740,8 +740,8 @@ export function drawGutterSpine(ctx, cx, y, h, grade) {
     ctx.save();
     ctx.translate(cx, y + h * fy);
     ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = grade.frame;
-    ctx.fillRect(-6, -6, 12, 12);
+    ctx.fillStyle = rgba(grade.frame, 0.7);
+    ctx.fillRect(-5, -5, 10, 10);
     ctx.fillStyle = grade.frameDark;
     ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
     ctx.restore();
@@ -750,8 +750,8 @@ export function drawGutterSpine(ctx, cx, y, h, grade) {
     ctx.save();
     ctx.translate(cx, y + h * fy);
     ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = rgba(grade.frame, 0.85);
-    ctx.fillRect(-3.6, -3.6, 7.2, 7.2);
+    ctx.fillStyle = rgba(grade.frame, 0.45);
+    ctx.fillRect(-3, -3, 6, 6);
     ctx.restore();
   }
   ctx.restore();
