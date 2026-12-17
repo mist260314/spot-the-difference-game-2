@@ -132,7 +132,7 @@ function applyShot(s) {
       { kind: 'ring', diff: last, at: 2.1 },
       { kind: 'sparks', diff: last, at: 2.1 },
       { kind: 'label', diff: last, gained: 500, panel: 1, at: 2.1 },
-      { kind: 'wordfly', diff: last, panel: 1, at: 1.95 },
+      { kind: 'wordfly', diff: last, panel: 1, at: s.flyAt ?? 2.18 },
     );
   }
 }
@@ -222,16 +222,16 @@ function frame() {
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#1b1640'); bg.addColorStop(0.55, '#251d52'); bg.addColorStop(1, '#130f2e');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 34; i++) {
     const bx = (i * 173.3) % W, by = (i * 97.7 + Math.sin(t * 0.4 + i) * 6 + H) % H;
-    ctx.globalAlpha = 0.05 + (i % 5) * 0.022;
-    ctx.beginPath(); ctx.arc(bx, by, 1.4 + (i % 4) * 1.5, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.03 + (i % 5) * 0.012;
+    ctx.beginPath(); ctx.arc(bx, by, 1.2 + (i % 4) * 1.2, 0, Math.PI * 2);
     ctx.fillStyle = i % 3 ? '#cfc6ff' : '#ffd166'; ctx.fill();
   }
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = 'rgba(255,209,102,0.34)'; ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(255,209,102,0.18)'; ctx.lineWidth = 1.4;
   rr(7, 7, W - 14, H - 14, 18); ctx.stroke();
-  ctx.strokeStyle = 'rgba(160,148,230,0.18)';
+  ctx.strokeStyle = 'rgba(160,148,230,0.10)';
   rr(12, 12, W - 24, H - 24, 14); ctx.stroke();
   applyStageFinish(ctx, 0, 0, W, H, levelOf(g).id);
   ctx.save();
@@ -262,12 +262,12 @@ function drawHud(t) {
   text(`${lv.name} ${lv.sub}  ·  Level ${g.level + 1} of ${LEVELS.length}`, 27, 56, 14.5, '#b8aee0', 'left', 600);
   // the counter the competition asks for, big and centre-frame
   const total = lv.diffs.length, left = remaining(g);
-  pill(452, 10, 376, 54, 'rgba(20,16,48,0.92)', 'rgba(255,209,102,0.75)');
+  pill(452, 10, 376, 54, 'rgba(20,16,48,0.88)', 'rgba(255,209,102,0.42)');
   for (let i = 0; i < total; i++) {
     const cx = 640 + (i - (total - 1) / 2) * 27;
-    ctx.beginPath(); ctx.arc(cx, 27, 9, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(cx, 27, 8, 0, Math.PI * 2);
     if (i < g.found.size) { ctx.fillStyle = '#ffd166'; ctx.fill(); }
-    else { ctx.strokeStyle = 'rgba(220,210,255,0.8)'; ctx.lineWidth = 2.2; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(220,210,255,0.62)'; ctx.lineWidth = 1.9; ctx.stroke(); }
   }
   const endgame = g.mode === 'play' && left > 0 && left <= 3;
   text(left === 0 ? 'ALL FOUND!' : endgame ? `LAST ${left} — FINDS REFUND +5s` : `${left} LEFT TO FIND`,
@@ -287,9 +287,9 @@ function drawHud(t) {
   }
   // timer bar under the HUD
   const frac = Math.max(0, Math.min(1, g.timeLeft / lv.time));
-  rr(24, 68, W - 48, 6, 3); ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
+  rr(24, 69, W - 48, 4, 2); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fill();
   if (frac > 0) {
-    rr(24, 68, (W - 48) * frac, 6, 3);
+    rr(24, 69, (W - 48) * frac, 4, 2);
     ctx.fillStyle = g.timeLeft < 15 && g.mode === 'play' ? '#ff6b6b' : '#3ad6b0'; ctx.fill();
   }
   text(fmtTime(g.timeLeft), 852, 37, 20, g.timeLeft < 15 && g.mode === 'play' ? '#ff8a8a' : '#cfe8ff', 'left', 900);
@@ -312,7 +312,7 @@ function drawPanels(t) {
     ctx.drawImage(panelCanvas[p], x, PANEL_Y);
     if (!noisePattern) noisePattern = ctx.createPattern(noiseCanvas, 'repeat');
     ctx.save();
-    ctx.globalAlpha = 0.055;
+    ctx.globalAlpha = 0.032;
     ctx.globalCompositeOperation = 'overlay';
     ctx.fillStyle = noisePattern;
     ctx.fillRect(x, PANEL_Y, PANEL_W, PANEL_H);
@@ -326,41 +326,53 @@ function drawPanels(t) {
     // panel label (hidden on the title screen, where the title band sits)
     if (g.mode !== 'title') pill(x + 12, PANEL_Y + 12, 92, 28, 'rgba(13,10,36,0.72)');
     if (g.mode !== 'title') text(p === 0 ? 'ORIGINAL' : 'CHANGED', x + 58, PANEL_Y + 27, 13, p === 0 ? '#cfe8ff' : '#ffd166', 'center', 900);
-    // found markers: gold ring + check badge on BOTH panels
+    // Found markers: a slim gold ring + check badge on BOTH panels.
+    // The ring is drawn ~38% smaller than the (unchanged, generous)
+    // hit circle and settles to 45% opacity, so ten stamped rings in
+    // the finale read as quiet bookkeeping, not a second picture
+    // competing with the differences still hiding.
     for (const diff of lv.diffs) {
       if (!g.found.has(diff.id)) continue;
       const cx = x + diff.x, cy = PANEL_Y + diff.y;
       const pop = effects.find((e) => e.kind === 'ring' && e.diff.id === diff.id);
-      const age = pop ? Math.min(1, (t - pop.at) / 0.45) : 1;
-      const rad = diff.r * (0.55 + 0.45 * (1 - Math.pow(1 - age, 3)));
-      const fresh = pop && (t - pop.at) < 2.6;
+      const age = pop ? Math.min(1, (t - pop.at) / 0.4) : 1;
+      const rad = diff.r * 0.62 * (0.55 + 0.45 * (1 - Math.pow(1 - age, 3)));
+      const fresh = pop && (t - pop.at) < 1.4;
+      if (fresh) {
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,209,102,0.18)';
+        ctx.lineWidth = 7; ctx.stroke();
+      }
       ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = fresh ? 'rgba(255,209,102,0.3)' : 'rgba(255,209,102,0.13)';
-      ctx.lineWidth = fresh ? 11 : 6; ctx.stroke();
+      ctx.strokeStyle = fresh ? '#ffd166' : 'rgba(255,209,102,0.45)';
+      ctx.lineWidth = fresh ? 3.2 : 2; ctx.stroke();
       ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = fresh ? '#ffd166' : 'rgba(255,209,102,0.88)';
-      ctx.lineWidth = fresh ? 4.6 : 3; ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = fresh ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.32)';
+      ctx.lineWidth = 1.1; ctx.stroke();
       const bx = cx + rad * 0.72, by = cy - rad * 0.72;
-      ctx.beginPath(); ctx.arc(bx, by, fresh ? 13 : 11, 0, Math.PI * 2);
+      const br = fresh ? 11 : 9.5;
+      ctx.save();
+      ctx.globalAlpha = fresh ? 1 : 0.82;
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
       ctx.fillStyle = '#ffd166'; ctx.fill();
-      ctx.strokeStyle = '#8a5f10'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.strokeStyle = '#3a2a08'; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(bx - 6, by); ctx.lineTo(bx - 1.5, by + 5); ctx.lineTo(bx + 7, by - 5.5); ctx.stroke();
+      ctx.strokeStyle = '#8a5f10'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = '#3a2a08'; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(bx - 5, by); ctx.lineTo(bx - 1.2, by + 4.2); ctx.lineTo(bx + 5.8, by - 4.6); ctx.stroke();
+      ctx.restore();
     }
     // hint firefly circling its target
     if (g.hintTarget && (g.mode === 'play' || shot)) {
       const diff = lv.diffs.find((d2) => d2.id === g.hintTarget);
       if (diff) {
         const cx = x + diff.x, cy = PANEL_Y + diff.y;
+        const hintR = Math.max(27, diff.r * 0.78);
         ctx.save();
         ctx.setLineDash([7, 7]); ctx.lineDashOffset = -t * 26;
-        ctx.beginPath(); ctx.arc(cx, cy, diff.r + 8, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,205,110,0.95)'; ctx.lineWidth = 3.4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, hintR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,205,110,0.95)'; ctx.lineWidth = 2.8; ctx.stroke();
         ctx.restore();
         const a = t * 3.4 + p * 1.7;
-        const fx = cx + Math.cos(a) * (diff.r + 8), fy = cy + Math.sin(a) * (diff.r + 8);
+        const fx = cx + Math.cos(a) * hintR, fy = cy + Math.sin(a) * hintR;
         const glowG = ctx.createRadialGradient(fx, fy, 0, fx, fy, 26);
         glowG.addColorStop(0, 'rgba(255,214,130,0.95)'); glowG.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = glowG; ctx.beginPath(); ctx.arc(fx, fy, 26, 0, Math.PI * 2); ctx.fill();
@@ -369,7 +381,7 @@ function drawPanels(t) {
           const ta = a - k * 0.55;
           ctx.globalAlpha = 0.55 - k * 0.14;
           ctx.beginPath();
-          ctx.arc(cx + Math.cos(ta) * (diff.r + 8), cy + Math.sin(ta) * (diff.r + 8), 3.4 - k * 0.7, 0, Math.PI * 2);
+          ctx.arc(cx + Math.cos(ta) * hintR, cy + Math.sin(ta) * hintR, 3.4 - k * 0.7, 0, Math.PI * 2);
           ctx.fillStyle = '#ffd166'; ctx.fill();
         }
         ctx.globalAlpha = 1;
@@ -390,18 +402,19 @@ function drawPanels(t) {
       }
       if (e.kind === 'sparks' && age < 0.95) {
         const cx = x + e.diff.x, cy = PANEL_Y + e.diff.y;
-        // twin shockwaves rolling out from the stamp
+        // twin shockwaves rolling out from the stamp — kept tight and
+        // faint so the burst celebrates without washing the picture
         for (const [delay, col] of [[0, '255,209,102'], [0.14, '255,243,217']]) {
           const sa = age - delay;
-          if (sa < 0 || sa > 0.62) continue;
-          ctx.globalAlpha = (1 - sa / 0.62) * 0.85;
-          ctx.beginPath(); ctx.arc(cx, cy, e.diff.r * 0.6 + sa * 190, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = 4.5 - sa * 5; ctx.stroke();
+          if (sa < 0 || sa > 0.55) continue;
+          ctx.globalAlpha = (1 - sa / 0.55) * 0.55;
+          ctx.beginPath(); ctx.arc(cx, cy, e.diff.r * 0.4 + sa * 135, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = 3.4 - sa * 4; ctx.stroke();
         }
         // star burst with gravity
-        for (let i = 0; i < 22; i++) {
-          const a = (i / 22) * Math.PI * 2 + e.diff.x * 0.7;
-          const speed = 58 + (i % 5) * 26;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2 + e.diff.x * 0.7;
+          const speed = 46 + (i % 5) * 20;
           const px = cx + Math.cos(a) * speed * age;
           const py = cy + Math.sin(a) * speed * age + age * age * 130;
           const sz = (i % 3 === 0 ? 6.5 : 4) * (1 - age / 0.95);
@@ -454,27 +467,27 @@ function drawPanels(t) {
     }
     ctx.restore();
     rr(x - 5.5, PANEL_Y - 5.5, PANEL_W + 11, PANEL_H + 11, 17);
-    ctx.strokeStyle = 'rgba(255,209,102,0.42)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,209,102,0.20)'; ctx.lineWidth = 1.4; ctx.stroke();
     rr(x, PANEL_Y, PANEL_W, PANEL_H, 13);
-    ctx.strokeStyle = 'rgba(220,210,255,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(220,210,255,0.32)'; ctx.lineWidth = 1.6; ctx.stroke();
     // editorial framing: inset shadow + art-deco gold corner ornaments,
     // so the pair reads as a bound storybook spread, not two raw canvases
     ctx.save();
     rr(x, PANEL_Y, PANEL_W, PANEL_H, 13); ctx.clip();
     const inset = ctx.createLinearGradient(0, PANEL_Y, 0, PANEL_Y + 46);
-    inset.addColorStop(0, 'rgba(8,5,24,0.34)'); inset.addColorStop(1, 'rgba(8,5,24,0)');
+    inset.addColorStop(0, 'rgba(8,5,24,0.20)'); inset.addColorStop(1, 'rgba(8,5,24,0)');
     ctx.fillStyle = inset; ctx.fillRect(x, PANEL_Y, PANEL_W, 46);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,209,102,0.85)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,209,102,0.42)'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
     for (const [cx2, cy2, sx2, sy2] of [
       [x - 5.5, PANEL_Y - 5.5, 1, 1], [x + PANEL_W + 5.5, PANEL_Y - 5.5, -1, 1],
       [x - 5.5, PANEL_Y + PANEL_H + 5.5, 1, -1], [x + PANEL_W + 5.5, PANEL_Y + PANEL_H + 5.5, -1, -1],
     ]) {
       ctx.beginPath();
-      ctx.moveTo(cx2 + sx2 * 30, cy2); ctx.lineTo(cx2, cy2); ctx.lineTo(cx2, cy2 + sy2 * 30);
+      ctx.moveTo(cx2 + sx2 * 24, cy2); ctx.lineTo(cx2, cy2); ctx.lineTo(cx2, cy2 + sy2 * 24);
       ctx.stroke();
-      ctx.save(); ctx.translate(cx2 + sx2 * 13, cy2 + sy2 * 13); ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = '#ffd166'; ctx.fillRect(-3.4, -3.4, 6.8, 6.8); ctx.restore();
+      ctx.save(); ctx.translate(cx2 + sx2 * 11, cy2 + sy2 * 11); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = 'rgba(255,209,102,0.55)'; ctx.fillRect(-2.8, -2.8, 5.6, 5.6); ctx.restore();
     }
   }
   effects = effects.filter((e) => t - e.at < 2.2 || e.kind === 'ring' && t - e.at < 2.4);
@@ -489,7 +502,7 @@ function drawLens(t) {
   let lx = mouse.x - PANEL_X[0], ly = mouse.y - PANEL_Y;
   if (mouse.x > PANEL_X[1]) lx = mouse.x - PANEL_X[1];
   lx = Math.max(0, Math.min(PANEL_W, lx)); ly = Math.max(0, Math.min(PANEL_H, ly));
-  const zoom = 1.6, lensW = 420, lensH = 252, half = lensW / 2;
+  const zoom = 1.6, lensW = 404, lensH = 242, half = lensW / 2;
   const cx = Math.max(lensW / 2 + 10, Math.min(W - lensW / 2 - 10, mouse.x));
   const cy = Math.max(PANEL_Y + lensH / 2 + 6, Math.min(PANEL_Y + PANEL_H - lensH / 2 - 6, mouse.y - 130));
   ctx.save();
@@ -504,28 +517,28 @@ function drawLens(t) {
     const sx = Math.max(0, Math.min(PANEL_W - srcW, lx - srcW / 2));
     const sy = Math.max(0, Math.min(PANEL_H - srcH, ly - srcH / 2));
     ctx.drawImage(panelCanvas[p], sx, sy, srcW, srcH, cx - lensW / 2 + p * half, cy - lensH / 2, half, lensH);
-    // markers inside the lens too
+    // markers inside the lens too, same slim settled ring as the panels
     for (const diff of lv.diffs) {
       if (!g.found.has(diff.id)) continue;
       const mx = cx - lensW / 2 + p * half + (diff.x - sx) * zoom;
       const my = cy - lensH / 2 + (diff.y - sy) * zoom;
-      ctx.beginPath(); ctx.arc(mx, my, diff.r * zoom, 0, Math.PI * 2);
-      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(mx, my, diff.r * 0.62 * zoom, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,209,102,0.75)'; ctx.lineWidth = 2.6; ctx.stroke();
     }
     pill(cx - lensW / 2 + p * half + 10, cy - lensH / 2 + 10, 86, 26, 'rgba(13,10,36,0.75)');
     text(p === 0 ? 'ORIGINAL' : 'CHANGED', cx - lensW / 2 + p * half + 53, cy - lensH / 2 + 24, 12.5,
       p === 0 ? '#cfe8ff' : '#ffd166', 'center', 900);
   }
-  ctx.fillStyle = '#ffd166'; ctx.fillRect(cx - 2, cy - lensH / 2, 4, lensH);
+  ctx.fillStyle = 'rgba(255,209,102,0.9)'; ctx.fillRect(cx - 1.5, cy - lensH / 2, 3, lensH);
   ctx.restore();
   lensGeom = { cx, cy, lensW, lensH, half, zoom, lx, ly };
   rr(cx - lensW / 2, cy - lensH / 2, lensW, lensH, 26);
-  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,209,102,0.92)'; ctx.lineWidth = 3; ctx.stroke();
   // handle
-  ctx.strokeStyle = '#8a5f10'; ctx.lineWidth = 15; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#8a5f10'; ctx.lineWidth = 12; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx + lensW / 2 - 26, cy + lensH / 2 - 16);
   ctx.lineTo(cx + lensW / 2 + 34, cy + lensH / 2 + 44); ctx.stroke();
-  ctx.strokeStyle = '#c98d2e'; ctx.lineWidth = 9;
+  ctx.strokeStyle = '#c98d2e'; ctx.lineWidth = 7;
   ctx.beginPath(); ctx.moveTo(cx + lensW / 2 - 26, cy + lensH / 2 - 16);
   ctx.lineTo(cx + lensW / 2 + 34, cy + lensH / 2 + 44); ctx.stroke();
   pill(cx - 104, cy - lensH / 2 - 34, 208, 27, 'rgba(16,12,42,0.94)', 'rgba(255,209,102,0.9)');
@@ -539,31 +552,35 @@ function drawWordFlies(t) {
   for (const e of effects) {
     if (e.kind !== 'wordfly') continue;
     const age = t - e.at;
-    if (age < 0.12 || age > 1.25) continue;
-    const u = Math.min(1, (age - 0.12) / 0.95);
-    const ease = 1 - Math.pow(1 - u, 3);
+    // A short, snappy flight: 0.05s to leave the ring, 0.4s in the air
+    // with an easeOutBack settle — the word lands like a stamp, it does
+    // not drift across the picture asking to be watched.
+    if (age < 0.05 || age > 0.62) continue;
+    const u = Math.min(1, (age - 0.05) / 0.4);
+    const c1 = 1.70158, c3 = c1 + 1;
+    const ease = 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
     const sx = PANEL_X[e.panel] + e.diff.x, sy = PANEL_Y + e.diff.y;
-    const tx = 640, ty = 675;
-    const mx = (sx + tx) / 2, my = Math.min(sy, ty) - 130;
+    const tx = 640, ty = 687;   // centre of the story strip's text block
+    const mx = (sx + tx) / 2, my = Math.min(sy, ty) - 110;
     const px = (1 - ease) * (1 - ease) * sx + 2 * (1 - ease) * ease * mx + ease * ease * tx;
     const py = (1 - ease) * (1 - ease) * sy + 2 * (1 - ease) * ease * my + ease * ease * ty;
     // fading trail
-    for (let i = 1; i <= 7; i++) {
-      const v = Math.max(0, ease - i * 0.045);
+    for (let i = 1; i <= 5; i++) {
+      const v = Math.max(0, ease - i * 0.05);
       const qx = (1 - v) * (1 - v) * sx + 2 * (1 - v) * v * mx + v * v * tx;
       const qy = (1 - v) * (1 - v) * sy + 2 * (1 - v) * v * my + v * v * ty;
-      ctx.globalAlpha = 0.34 * (1 - i / 8);
-      ctx.beginPath(); ctx.arc(qx, qy, 7 - i * 0.7, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.3 * (1 - i / 6);
+      ctx.beginPath(); ctx.arc(qx, qy, 6 - i * 0.7, 0, Math.PI * 2);
       ctx.fillStyle = '#ffd166'; ctx.fill();
     }
-    ctx.globalAlpha = u > 0.92 ? 1 - (u - 0.92) / 0.08 : 1;
-    ctx.font = '700 17px Georgia, serif';
-    const wdt = ctx.measureText(e.diff.word).width + 26;
+    ctx.globalAlpha = u > 0.9 ? 1 - (u - 0.9) / 0.1 : 1;
+    ctx.font = '700 18px Georgia, serif';
+    const wdt = ctx.measureText(e.diff.word).width + 28;
     ctx.save();
-    ctx.shadowColor = 'rgba(255,209,102,0.9)'; ctx.shadowBlur = 16;
-    pill(px - wdt / 2, py - 15, wdt, 30, '#ffd166', '#fff3d9');
+    ctx.shadowColor = 'rgba(255,209,102,0.85)'; ctx.shadowBlur = 13;
+    pill(px - wdt / 2, py - 16, wdt, 32, '#ffd166', '#fff3d9');
     ctx.restore();
-    text(e.diff.word, px, py + 1, 17, '#3a2a08', 'center', 700, 'Georgia, serif');
+    text(e.diff.word, px, py + 1, 18, '#3a2a08', 'center', 700, 'Georgia, serif');
     ctx.globalAlpha = 1;
   }
 }
@@ -588,12 +605,16 @@ function drawComboBanner(t) {
 }
 
 function drawStory(t) {
-  const y = 632;
-  pill(24, y, W - 48, 86, 'rgba(20,16,48,0.88)', 'rgba(160,148,230,0.4)');
-  drawStoryFlourish(ctx, 24, y, W - 48, 86, levelOf(g).id, reducedMotion ? 2.35 : t);
-  text('THE STORY SO FAR — every difference is a word', 48, y + 17, 12.5, '#a89ad8', 'left', 900);
+  // The story strip is the game's signature, so it gets the room:
+  // a taller pill, larger type, lines centred as one quiet block,
+  // and blank slots that read as slots at a glance. Decoration is
+  // kept to a whisper (see drawStoryFlourish) — words first.
+  const y = 626, pillH = 98;
+  pill(24, y, W - 48, pillH, 'rgba(20,16,48,0.88)', 'rgba(160,148,230,0.30)');
+  drawStoryFlourish(ctx, 24, y, W - 48, pillH, levelOf(g).id, reducedMotion ? 2.35 : t);
+  text('THE STORY SO FAR — every difference is a word', 48, y + 15, 11.5, 'rgba(168,154,216,0.85)', 'left', 900);
   const lvTotal = levelOf(g).diffs.length;
-  text(`${g.found.size} / ${lvTotal} WORDS REVEALED`, W - 48, y + 17, 12.5, '#ffd166', 'right', 900);
+  text(`${g.found.size} / ${lvTotal} WORDS REVEALED`, W - 48, y + 15, 11.5, 'rgba(255,209,102,0.9)', 'right', 900);
   const parts = storyParts(g);
   // tokenise into words; story words become capsule slots
   const tokens = [];
@@ -608,83 +629,102 @@ function drawStory(t) {
       tokens.splice(i, 1);
     }
   }
-  // long stories shrink a step so three lines still fit the pill
-  const longStory = lvTotal >= 11 || levelOf(g).story.length > 165;
-  const fs = longStory ? 15.5 : 18;
-  const slotFs = longStory ? 14.5 : 17;
-  const lineStep = longStory ? 21.5 : 27;
-  ctx.font = `600 ${fs}px Georgia, serif`;
+  // Type size by story length, one step larger than before at every
+  // tier; the longest sentences still fit three lines in the pill.
+  const storyLen = levelOf(g).story.length;
+  const fs = storyLen <= 150 ? 18 : storyLen <= 205 ? 17.5 : 16.5;
+  const slotFs = fs - 1;
+  const lineStep = fs + 6.5;
+  const capH = fs + 9.5;
   const spaceW = 7;
-  let x = 48, lineY = y + (longStory ? 38 : 43);
-  let firstUnfound = true;
+  const maxW = W - 104;
+  // First pass: measure and wrap, so the block can be centred.
   for (const tok of tokens) {
-    let wdt;
     if (tok.slot) {
       ctx.font = `700 ${slotFs}px Georgia, serif`;
-      wdt = ctx.measureText(tok.found ? tok.word : '······').width + 22 + (tok.suffix ? ctx.measureText(tok.suffix).width + 3 : 0);
+      tok.capW = ctx.measureText(tok.found ? tok.word : '······').width + 20;
+      tok.suffixW = tok.suffix ? ctx.measureText(tok.suffix).width + 3 : 0;
+      tok.wdt = tok.capW + tok.suffixW;
     } else {
       ctx.font = `600 ${fs}px Georgia, serif`;
-      wdt = ctx.measureText(tok.text + (tok.suffix ?? '')).width;
+      tok.wdt = ctx.measureText(tok.text + (tok.suffix ?? '')).width;
     }
-    if (x + wdt > W - 48) { x = 48; lineY += lineStep; }
-    if (tok.slot) {
-      if (tok.found) {
-        ctx.save();
-        ctx.shadowColor = 'rgba(255,209,102,0.75)'; ctx.shadowBlur = 10;
-        pill(x, lineY - 14, wdt - (tok.suffix ? ctx.measureText(tok.suffix).width + 3 : 0), 28, '#ffd166');
-        ctx.restore();
-        const capW = wdt - (tok.suffix ? ctx.measureText(tok.suffix).width + 3 : 0);
-        text(tok.word, x + capW / 2, lineY + 1, slotFs, '#3a2a08', 'center', 700, 'Georgia, serif');
-        if (tok.suffix) text(tok.suffix, x + capW + 2, lineY + 1, fs, '#efeaff', 'left', 600, 'Georgia, serif');
-      } else {
-        const pulse = firstUnfound && g.found.size === 0 && g.mode === 'play'
-          ? 0.55 + 0.45 * Math.sin(t * 3.4) : 0;
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        rr(x, lineY - 14, wdt - (tok.suffix ? ctx.measureText(tok.suffix).width + 3 : 0), 28, 14);
-        ctx.fillStyle = 'rgba(30,24,66,0.9)'; ctx.fill();
-        ctx.strokeStyle = pulse ? `rgba(255,209,102,${0.45 + pulse * 0.55})` : 'rgba(160,148,220,0.8)';
-        ctx.lineWidth = pulse ? 2.6 : 1.8; ctx.stroke();
-        ctx.restore();
-        const capW2 = wdt - (tok.suffix ? ctx.measureText(tok.suffix).width + 3 : 0);
-        text('······', x + capW2 / 2, lineY + 1, slotFs, 'rgba(180,168,240,0.9)', 'center', 700, 'Georgia, serif');
-        if (tok.suffix) text(tok.suffix, x + capW2 + 2, lineY + 1, fs, '#efeaff', 'left', 600, 'Georgia, serif');
-        firstUnfound = false;
-      }
+  }
+  const lines = [[]];
+  let lineW = 0;
+  for (const tok of tokens) {
+    const add = (lines[lines.length - 1].length ? spaceW : 0) + tok.wdt;
+    if (lineW + add > maxW && lines[lines.length - 1].length) {
+      lines.push([tok]); lineW = tok.wdt;
     } else {
-      text(tok.text + (tok.suffix ?? ''), x, lineY + 1, fs, '#efeaff', 'left', 600, 'Georgia, serif');
+      lines[lines.length - 1].push(tok); lineW += add;
     }
-    x += wdt + spaceW;
+  }
+  const blockH = (lines.length - 1) * lineStep;
+  let lineY = y + 61 - blockH / 2;   // text block centred under the header
+  let firstUnfound = true;
+  for (const line of lines) {
+    const width = line.reduce((sum, tok) => sum + tok.wdt, 0) + spaceW * (line.length - 1);
+    let x = (W - width) / 2;
+    for (const tok of line) {
+      if (tok.slot) {
+        if (tok.found) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(255,209,102,0.55)'; ctx.shadowBlur = 7;
+          pill(x, lineY - capH / 2, tok.capW, capH, '#ffd166');
+          ctx.restore();
+          text(tok.word, x + tok.capW / 2, lineY + 1, slotFs, '#3a2a08', 'center', 700, 'Georgia, serif');
+          if (tok.suffix) text(tok.suffix, x + tok.capW + 2, lineY + 1, fs, '#efeaff', 'left', 600, 'Georgia, serif');
+        } else {
+          const pulse = firstUnfound && g.found.size === 0 && g.mode === 'play'
+            ? 0.55 + 0.45 * Math.sin(t * 3.4) : 0;
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          rr(x, lineY - capH / 2, tok.capW, capH, capH / 2);
+          ctx.fillStyle = 'rgba(40,32,84,0.95)'; ctx.fill();
+          ctx.strokeStyle = pulse ? `rgba(255,209,102,${0.45 + pulse * 0.55})` : 'rgba(196,184,250,0.95)';
+          ctx.lineWidth = pulse ? 2.6 : 2; ctx.stroke();
+          ctx.restore();
+          text('······', x + tok.capW / 2, lineY + 1, slotFs, 'rgba(205,194,255,0.95)', 'center', 700, 'Georgia, serif');
+          if (tok.suffix) text(tok.suffix, x + tok.capW + 2, lineY + 1, fs, '#efeaff', 'left', 600, 'Georgia, serif');
+          firstUnfound = false;
+        }
+      } else {
+        text(tok.text + (tok.suffix ?? ''), x, lineY + 1, fs, '#efeaff', 'left', 600, 'Georgia, serif');
+      }
+      x += tok.wdt + spaceW;
+    }
+    lineY += lineStep;
   }
 }
 
 function drawFooter(t) {
-  const y = 722;
-  text('Click a difference in either picture', 26, y + 16, 15.5, '#cfc6f5', 'left', 700);
-  text('Z: magnifier lens (click inside it too) · Arrows + Enter: keyboard', 26, y + 42, 14, '#8f86c0', 'left', 600);
+  const y = 730;
+  text('Click a difference in either picture', 26, y + 12, 15, '#cfc6f5', 'left', 700);
+  text('Z: magnifier lens (click inside it too) · Arrows + Enter: keyboard', 26, y + 35, 13.5, '#8f86c0', 'left', 600);
   const lanterns = '●'.repeat(Math.max(0, g.hints)) + '○'.repeat(Math.max(0, 3 - g.hints));
-  button('hint', 838, y + 4, 196, 48, `HINT  ${lanterns}  (H)`, { size: 16 });
-  button('lens', 1046, y + 4, 104, 48, lensToggle ? 'LENS ON' : 'LENS', { size: 15 });
-  button('mute', 1160, y + 4, 94, 48, g.muted ? 'SOUND OFF' : 'SOUND', { size: 14 });
+  button('hint', 838, y, 196, 44, `HINT  ${lanterns}  (H)`, { size: 16 });
+  button('lens', 1046, y, 104, 44, lensToggle ? 'LENS ON' : 'LENS', { size: 15 });
+  button('mute', 1160, y, 94, 44, g.muted ? 'SOUND OFF' : 'SOUND', { size: 14 });
 }
 
 function drawTitle(t) {
   // A soft dark band across the sky so the title reads crisply while the
   // live attract demo — boat, pier lantern, lighthouse — stays visible.
-  const band = ctx.createLinearGradient(0, 78, 0, 252);
+  const band = ctx.createLinearGradient(0, 78, 0, 232);
   band.addColorStop(0, 'rgba(13,10,36,0)');
-  band.addColorStop(0.24, 'rgba(13,10,36,0.58)');
-  band.addColorStop(0.78, 'rgba(13,10,36,0.58)');
+  band.addColorStop(0.24, 'rgba(13,10,36,0.42)');
+  band.addColorStop(0.78, 'rgba(13,10,36,0.42)');
   band.addColorStop(1, 'rgba(13,10,36,0)');
-  ctx.fillStyle = band; ctx.fillRect(24, 78, W - 48, 174);
+  ctx.fillStyle = band; ctx.fillRect(24, 78, W - 48, 154);
   // title fireflies: gold motes drifting up through the band, same
   // deterministic paths every frame (frozen in screenshot poses)
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 12; i++) {
     const fx = 120 + ((i * 173.3 + Math.sin(t * 0.7 + i * 2.2) * 26) % 1040);
     const fy = 246 - ((i * 61.7 + t * (7 + (i % 4) * 3)) % 168);
     const tw = 0.5 + 0.5 * Math.sin(t * 2.8 + i * 2.6);
     ctx.save();
-    ctx.globalAlpha = 0.16 + tw * 0.55;
+    ctx.globalAlpha = 0.08 + tw * 0.3;
     const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, 9 + tw * 7);
     fg.addColorStop(0, 'rgba(255,224,150,0.95)'); fg.addColorStop(1, 'rgba(255,224,150,0)');
     ctx.fillStyle = fg;
@@ -693,31 +733,31 @@ function drawTitle(t) {
   }
   ctx.save();
   ctx.shadowColor = 'rgba(10,6,30,0.9)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3;
-  const tg = ctx.createLinearGradient(0, 96, 0, 160);
+  const tg = ctx.createLinearGradient(0, 92, 0, 148);
   tg.addColorStop(0, '#fff6d8'); tg.addColorStop(0.55, '#ffe9a8'); tg.addColorStop(1, '#f2b04e');
-  ctx.font = '900 64px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = tg; ctx.fillText('SECOND LOOK', 640, 130);
-  text('Two pictures. One of them is lying.', 640, 182, 22, '#ffffff', 'center', 700, 'Georgia, serif');
-  text('Spot the visual twist. Recover the missing word.', 640, 212, 17.5, '#efeaff', 'center', 700, 'Georgia, serif');
+  ctx.font = '900 56px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = tg; ctx.fillText('SECOND LOOK', 640, 122);
+  text('Two pictures. One of them is lying.', 640, 174, 21, '#ffffff', 'center', 700, 'Georgia, serif');
+  text('Spot the visual twist. Recover the missing word.', 640, 202, 17, '#efeaff', 'center', 700, 'Georgia, serif');
   ctx.restore();
   // gold rule with a centre diamond under the subtitle
-  ctx.strokeStyle = 'rgba(255,209,102,0.8)'; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.moveTo(470, 162); ctx.lineTo(618, 162);
-  ctx.moveTo(662, 162); ctx.lineTo(810, 162); ctx.stroke();
-  ctx.save(); ctx.translate(640, 162); ctx.rotate(Math.PI / 4);
+  ctx.strokeStyle = 'rgba(255,209,102,0.6)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(470, 150); ctx.lineTo(618, 150);
+  ctx.moveTo(662, 150); ctx.lineTo(810, 150); ctx.stroke();
+  ctx.save(); ctx.translate(640, 150); ctx.rotate(Math.PI / 4);
   ctx.fillStyle = '#ffd166'; ctx.fillRect(-5.5, -5.5, 11, 11); ctx.restore();
   // causal demo arc: once the attract demo stamps the pier lantern, a
   // dashed gold thread runs from the ring down to its story capsule —
   // picture difference -> recovered word, readable in one frozen frame
   if (g.found.has('pier-lantern')) {
     const ax = PANEL_X[1] + 382, ay = PANEL_Y + 356;
-    const bx = 822, by = 640;
+    const bx = 822, by = 634;
     ctx.save();
     ctx.strokeStyle = 'rgba(255,209,102,0.9)'; ctx.lineWidth = 2.6;
     ctx.setLineDash([7, 7]); ctx.lineDashOffset = -t * 30;
     ctx.shadowColor = 'rgba(255,190,80,0.8)'; ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.moveTo(ax, ay + 40);
-    ctx.quadraticCurveTo(ax + 130, 560, bx, by); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax, ay + 26);
+    ctx.quadraticCurveTo(ax + 130, 556, bx, by); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = '#ffd166';
     ctx.beginPath(); ctx.moveTo(bx, by + 12); ctx.lineTo(bx - 8, by - 4); ctx.lineTo(bx + 8, by - 4);
@@ -725,8 +765,8 @@ function drawTitle(t) {
     ctx.restore();
   }
   ctx.save();
-  ctx.shadowColor = 'rgba(255,180,60,0.65)'; ctx.shadowBlur = 22 + Math.sin(t * 3) * 7;
-  button('start', 510, 452, 260, 54, '▶  START LOOKING', { primary: true, size: 20 });
+  ctx.shadowColor = 'rgba(255,180,60,0.5)'; ctx.shadowBlur = 18 + Math.sin(t * 3) * 6;
+  button('start', 510, 446, 260, 56, '▶  START LOOKING', { primary: true, size: 20 });
   ctx.restore();
   const starsTotal = totalStars(records, LEVEL_IDS);
   const subLine = '6 scenes · magnifier lens · hint firefly · combos & stars'
@@ -734,21 +774,21 @@ function drawTitle(t) {
     + (bestScore > 0 ? ` · best ${bestScore.toLocaleString()}` : '');
   ctx.font = '700 15px system-ui, sans-serif';
   const subW = ctx.measureText(subLine).width + 36;
-  pill(640 - subW / 2, 516, subW, 28, 'rgba(16,12,42,0.78)');
-  text(subLine, 640, 531, 15, '#cfc6f5', 'center', 700);
+  pill(640 - subW / 2, 512, subW, 28, 'rgba(16,12,42,0.72)');
+  text(subLine, 640, 527, 15, '#cfc6f5', 'center', 700);
   const dots = ['#e8765a', '#84ffbe', '#f2b04e', '#d94f3a', '#3ad6d0', '#ff8fa3'];
   LEVELS.forEach((lv, i) => {
     const cx = 640 + (i - 2.5) * 112;
     const rec = records[lv.id];
-    button(`level-${i}`, cx - 50, 546, 100, 54, '', { size: 14 });
-    ctx.beginPath(); ctx.arc(cx - 38, 560, 4.6, 0, Math.PI * 2);
+    button(`level-${i}`, cx - 50, 548, 100, 52, '', { size: 14 });
+    ctx.beginPath(); ctx.arc(cx - 38, 562, 4.6, 0, Math.PI * 2);
     ctx.fillStyle = dots[i]; ctx.fill();
-    text(`${i + 1}. ${lv.name.split(' ')[0]}`, cx + 4, 561, 14, '#efeaff', 'center', 800);
+    text(`${i + 1}. ${lv.name.split(' ')[0]}`, cx + 4, 563, 14, '#efeaff', 'center', 800);
     // earned stars + best score ride on the button: the chase, in frame
     for (let s = 0; s < 3; s++) {
-      drawStar(cx - 30 + s * 17, 582, 7.5, !!rec && s < rec.stars);
+      drawStar(cx - 30 + s * 17, 584, 7.5, !!rec && s < rec.stars);
     }
-    text(rec ? rec.best.toLocaleString() : '—', cx + 33, 583, 11.5,
+    text(rec ? rec.best.toLocaleString() : '—', cx + 33, 585, 11.5,
       rec ? '#ffd166' : 'rgba(180,168,240,0.6)', 'center', 800);
   });
 }
