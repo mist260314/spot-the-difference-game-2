@@ -9,9 +9,9 @@
 In an ordinary spot-the-difference game, a difference is just noise to
 click. In SECOND LOOK every visual anomaly is a stolen word: each scene
 hides a sentence with its key words blanked into dashed slots, and every
-difference you find stamps a gold ring on both pictures and sends its
-word flying — a glowing gold capsule on a dashed arc — down into the
-story bar. Repair the picture and you rewrite the story; clear the scene
+difference you find stamps a slim gold ring on both pictures and sends
+its word flying — a glowing gold capsule on a short, snappy arc — down
+into the story bar, where the sentence sits in large centred type. Repair the picture and you rewrite the story; clear the scene
 and the sentence finally reads true, twist and all. It is a
 visual-to-verbal double puzzle: your eyes solve the image, the image
 hands you the language.
@@ -21,8 +21,9 @@ hands you the language.
 ## How to play
 
 - The right picture has quietly changed. **Click each difference in
-  either picture** — a gold ring with a check stamps both, shockwaves
-  and star sparks burst, and the counter at the top counts down.
+  either picture** — a slim gold ring with a check stamps both (then
+  settles faint, so found clues stop competing with hiding ones), a
+  small shockwave and star sparks burst, and the counter counts down.
 - Wrong click: −50 points, −3 seconds, combo lost. Re-clicking a found
   ring is free; clicking *just* outside a difference is an "ALMOST!"
   near-miss with no penalty.
@@ -76,7 +77,8 @@ speckles, soda cans gain a diagonal stripe, gems sparkle, coral tips
 turn pale, the gondola gains stripes, the unicorn gains spots and a
 horn, the cotton candy gains a white swirl. Found is ring + check,
 wrong is an X, the hint is a circling amber firefly (motion, not hue).
-Hit circles stay generous (≥30px plus a 16px near-miss buffer), so the
+Hit circles stay generous (≥32px plus a 16px near-miss buffer — the
+slim drawn ring is only ~62% of the hit circle), so the
 game tests looking, not pixel-hunting.
 
 ## Procedural art craft
@@ -89,8 +91,9 @@ finished like a printed picture book rather than a vector prototype:
   source, atmospheric fog in the scene's own colour, contact shade
   along the ground, and a soft vignette.
 - **Editorial framing**: the two pictures sit in a bound-storybook
-  spread — deep indigo backdrop with drifting bokeh, gold hairline
-  frames, art-deco corner ornaments, inset shadow at the panel tops.
+  spread — deep indigo backdrop, faint gold hairline frames, quiet
+  art-deco corner ornaments. Ornament is deliberately half-strength:
+  the pictures and the story sentence are the loudest things on screen.
 - **Every scene breathes, identically.** A synchronised ambient layer
   animates all six dioramas — a gull flock over twinkling water, alpine
   stars and a shooting star, desert birds circling a thermal, maple
@@ -136,16 +139,17 @@ finished like a printed picture book rather than a vector prototype:
   — picture difference → recovered word in one frame. Scene buttons
   carry a returning player's stars and best scores (★ 11 / 18,
   carnival untouched).
-- **2-play** — Kyoto Alley mid-hunt, combo x4: four rings stamped, the
-  word *maple* still flying into the sentence, and the 1.6x dual
+- **2-play** — Kyoto Alley mid-hunt, combo x4: four slim rings stamped,
+  the word *maple* descending into the story strip, and the 1.6x dual
   magnifier lens open on the curtain — plain stripes on the left, the
   fox mask smiling out of the pattern on the right.
 - **3-hint** — the Sunken Temple in deep-sea teal: the amber hint
   firefly circles a difference still hiding among the god rays and the
   fish school, five words of the sentence already recovered.
 - **4-hard** — Midnight Carnival endgame: 10 of 13 found, `LAST 3 —
-  FINDS REFUND +5s` lit mint, combo x5, 22 seconds on the clock, the
-  story one or two words from its twist.
+  FINDS REFUND +5s` lit mint, combo x5, 22 seconds on the clock,
+  *unicorn* mid-flight from the carousel, the story three words from
+  its twist.
 
 ## How it's built
 
@@ -155,9 +159,9 @@ right panel applies the level's mutation set, and mutations are data
 what you see, what you can click, and what the tests enumerate cannot
 drift apart. The rules live in a pure engine (`game/src/engine.js`)
 with no DOM, which lets `tests.mjs` play whole levels headlessly
-(584 checks: engine rules, star rating, retention records, ambient and
+(596 checks: engine rules, star rating, retention records, ambient and
 grade layers byte-identical on both panels, one narrative gag per
-scene), and `tests-atelier.mjs` adds 132 checks over the finish,
+scene), and `tests-atelier.mjs` adds 139 checks over the finish,
 props, storybook and soundscape layers — palette validity, prop
 safe zones, panel symmetry of every new draw pass, story-copy
 completeness, grade tiers and silent-safe audio. `main.ts` preflight cross-checks this README's numbers against
