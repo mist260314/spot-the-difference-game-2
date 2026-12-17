@@ -1615,7 +1615,7 @@ function enrich(c, id, t, seed) {
     for (let i = 0; i < 34; i++) {
       const x = rng() * W, y = 478 + rng() * 56;
       c.save(); c.translate(x, y); c.rotate(rng() * TAU);
-      c.globalAlpha = 0.55 + rng() * 0.4;
+      c.globalAlpha = 0.36 + rng() * 0.26;
       poly(c, [[0, -5], [4.4, 0], [0, 6], [-4.4, 0]], leafCols[i % 4]);
       c.restore();
     }
@@ -1697,7 +1697,7 @@ function bird(c, x, y, s, flap, col) {
   c.stroke();
 }
 function sparkle(c, x, y, r, alpha, col) {
-  c.save(); c.globalAlpha = alpha; c.fillStyle = col;
+  c.save(); c.globalAlpha = alpha * 0.62; c.fillStyle = col;
   c.beginPath();
   c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y);
   c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y);
@@ -1716,11 +1716,11 @@ export function ambient(c, id, t, seed) {
       bird(c, x, y, 0.55 + rng() * 0.4, t * 6 + i * 1.9, 'rgba(253,246,236,0.85)');
     }
     // water glints drifting and twinkling across the whole harbour
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 30; i++) {
       const y = 402 + rng() * 128;
       const x = ((rng() * W + t * (5 + rng() * 9)) % W);
       const tw = 0.5 + 0.5 * Math.sin(t * 2.6 + i * 2.7);
-      c.globalAlpha = 0.10 + tw * 0.30;
+      c.globalAlpha = 0.07 + tw * 0.20;
       c.fillStyle = i % 4 ? '#ffd98a' : '#a8ecdf';
       rr(c, x, y, 7 + rng() * 20, 2.2, 1.1); c.fill();
     }
@@ -1780,12 +1780,12 @@ export function ambient(c, id, t, seed) {
   } else if (id === 'kyoto') {
     // maple leaves drifting the whole length of the alley
     const cols = ['#d94f3a', '#e8763a', '#f2b04e', '#c23a2e'];
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 15; i++) {
       const fall = 15 + rng() * 13;
       const x = ((rng() * W + Math.sin(t * 1.1 + i * 2.6) * 17) % W + W) % W;
       const y = (rng() * (H + 40) + t * fall) % (H + 40) - 20;
       c.save(); c.translate(x, y); c.rotate(t * (0.9 + rng()) + i * 1.7);
-      c.globalAlpha = 0.55 + rng() * 0.4;
+      c.globalAlpha = 0.36 + rng() * 0.26;
       poly(c, [[0, -6], [4.6, 0], [0, 7.4], [-4.6, 0]], cols[i % 4]);
       c.restore();
     }
@@ -1807,19 +1807,19 @@ export function ambient(c, id, t, seed) {
       const x = (((i * 67 + t * (21 + lane * 6)) % (W + 90)) - 45);
       const y = 196 + lane * 30 + Math.sin(t * 1.9 + i * 1.8) * 6;
       c.save(); c.translate(x, y);
-      c.fillStyle = 'rgba(16,74,110,0.66)';
+      c.fillStyle = 'rgba(16,74,110,0.52)';
       c.beginPath(); c.ellipse(0, 0, 15, 6.4, 0, 0, TAU); c.fill();
       const wag = Math.sin(t * 7 + i * 2.1) * 4;
-      poly(c, [[-14, 0], [-25, -7 + wag], [-25, 7 + wag]], 'rgba(16,74,110,0.66)');
+      poly(c, [[-14, 0], [-25, -7 + wag], [-25, 7 + wag]], 'rgba(16,74,110,0.52)');
       c.restore();
     }
     // stray bubbles rising away from the counted column
     for (let i = 0; i < 14; i++) {
       const x = 30 + rng() * 300 + Math.sin(t * 1.8 + i * 2.3) * 4;
       const y = H - ((rng() * H + t * (13 + rng() * 15)) % H);
-      c.strokeStyle = 'rgba(210,240,255,0.55)'; c.lineWidth = 1.6;
+      c.strokeStyle = 'rgba(210,240,255,0.36)'; c.lineWidth = 1.4;
       c.beginPath(); c.arc(x, y, 2.4 + rng() * 4, 0, TAU); c.stroke();
-      circle(c, x - 1.6, y - 1.6, 1.1, 'rgba(255,255,255,0.8)');
+      circle(c, x - 1.6, y - 1.6, 1.1, 'rgba(255,255,255,0.55)');
     }
     // caustic light dapples wandering the sand
     for (let i = 0; i < 16; i++) {
@@ -1834,11 +1834,11 @@ export function ambient(c, id, t, seed) {
     const cols = ['#ffd166', '#ff8fa3', '#8be0d4', '#ffb84d'];
     for (let i = 0; i < 9; i++) {
       const x = 52 + i * 28, pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + i * 0.9);
-      glow(c, x, 352, 13 + pulse * 9, cols[i % 4], 0.34 + pulse * 0.3);
+      glow(c, x, 352, 13 + pulse * 9, cols[i % 4], 0.20 + pulse * 0.18);
     }
     for (let i = 0; i < 8; i++) {
       const x = 224 + i * 28, pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + i * 0.9 + 2.2);
-      glow(c, x, 408, 13 + pulse * 9, cols[(i + 1) % 4], 0.34 + pulse * 0.3);
+      glow(c, x, 408, 13 + pulse * 9, cols[(i + 1) % 4], 0.20 + pulse * 0.18);
     }
     // bunting flags fluttering in the top corners
     for (const [x0, dir] of [[-6, 1], [W + 6, -1]]) {
@@ -1851,7 +1851,7 @@ export function ambient(c, id, t, seed) {
       }
     }
     // midway sparkles rising from the crowd line
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 12; i++) {
       const x = rng() * W;
       const y = 532 - ((rng() * 130 + t * (9 + rng() * 11)) % 130);
       const tw = 0.5 + 0.5 * Math.sin(t * 3.8 + i * 2.7);
@@ -1882,7 +1882,7 @@ export function grade(c, id, seed) {
   for (let i = 0; i < 3; i++) {
     const x0 = W * L.from + (i - 1) * 190;
     const g = c.createLinearGradient(x0, 0, x0 - 150, H);
-    g.addColorStop(0, `rgba(${L.ray},${0.13 - i * 0.03})`);
+    g.addColorStop(0, `rgba(${L.ray},${0.09 - i * 0.02})`);
     g.addColorStop(1, `rgba(${L.ray},0)`);
     c.fillStyle = g;
     c.beginPath();
@@ -1893,17 +1893,17 @@ export function grade(c, id, seed) {
   c.globalCompositeOperation = 'source-over';
   // atmospheric fog: distance melts into the scene's own colour
   const fog = c.createLinearGradient(0, 0, 0, H * 0.62);
-  fog.addColorStop(0, `rgba(${L.fog},0.14)`); fog.addColorStop(1, `rgba(${L.fog},0)`);
+  fog.addColorStop(0, `rgba(${L.fog},0.10)`); fog.addColorStop(1, `rgba(${L.fog},0)`);
   c.fillStyle = fog; c.fillRect(0, 0, W, H * 0.62);
   // contact shade along the ground line
   const shade = c.createLinearGradient(0, H * 0.78, 0, H);
-  shade.addColorStop(0, 'rgba(10,6,26,0)'); shade.addColorStop(1, 'rgba(10,6,26,0.26)');
+  shade.addColorStop(0, 'rgba(10,6,26,0)'); shade.addColorStop(1, 'rgba(10,6,26,0.20)');
   c.fillStyle = shade; c.fillRect(0, H * 0.78, W, H * 0.22);
   // paper grain: seeded flecks, identical on both panels
   const rng = makeRng(seed + 777);
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 550; i++) {
     const x = rng() * W, y = rng() * H;
-    c.globalAlpha = 0.028 + rng() * 0.05;
+    c.globalAlpha = 0.02 + rng() * 0.035;
     c.fillStyle = rng() < 0.5 ? '#fff6e0' : '#140e2e';
     c.fillRect(x, y, 1.6, 1.6);
   }
