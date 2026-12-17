@@ -15,14 +15,16 @@ export const SHOTS = {
       temple: { stars: 1, best: 2680 },
     },
   },
-  // Mid-level Kyoto: three rings stamped, magnifier lens open, combo x4.
-  play: { level: 3, mode: 'play', found: 4, score: 3100, combo: 4, time: 96, hints: 2, lens: true, freshLabel: true },
+  // Mid-level Kyoto: four slim rings stamped, magnifier lens open on
+  // the fox curtain, combo x4, the word *maple* just above the story
+  // strip on its short flight home.
+  play: { level: 3, mode: 'play', found: 4, score: 3100, combo: 4, time: 96, hints: 2, lens: true, freshLabel: true, flyAt: 2.18 },
   // Sunken Temple: the amber hint firefly circles a hiding difference —
   // deep-sea teal against Kyoto's warm red and the carnival's violet.
   hint: { level: 4, mode: 'play', found: 5, score: 2650, combo: 2, time: 96, hints: 2, hint: true },
   // Midnight Carnival finale endgame: ten found, three hiding, 22 seconds,
-  // x5 combo, the last find still bursting with its story word.
-  hard: { level: 5, mode: 'play', found: 10, score: 9200, combo: 5, time: 22, hints: 1, freshLabel: true },
+  // x5 combo, *unicorn* mid-flight from the carousel toward the story.
+  hard: { level: 5, mode: 'play', found: 10, score: 9200, combo: 5, time: 22, hints: 1, freshLabel: true, flyAt: 2.24 },
 };
 export function shotFromQuery(search) {
   const q = new URLSearchParams(search);
