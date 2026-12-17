@@ -358,8 +358,8 @@ export function drawFlyTrail(ctx, from, to, u, lift = 130) {
 export function drawStoryFlourish(ctx, x, y, w, h, levelId, t) {
   const grade = gradeFor(levelId);
   ctx.save();
-  ctx.strokeStyle = rgba(grade.frame, 0.4);
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = rgba(grade.frame, 0.20);
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.moveTo(x + 18, y + h - 9);
   ctx.lineTo(x + w - 18, y + h - 9);
@@ -368,8 +368,8 @@ export function drawStoryFlourish(ctx, x, y, w, h, levelId, t) {
     ctx.save();
     ctx.translate(cx, y + h / 2);
     ctx.scale(dir, 1);
-    ctx.strokeStyle = rgba(grade.frame, 0.75);
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = rgba(grade.frame, 0.34);
+    ctx.lineWidth = 1.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(0, 0, 9, Math.PI * 0.5, Math.PI * 1.9);
@@ -377,7 +377,7 @@ export function drawStoryFlourish(ctx, x, y, w, h, levelId, t) {
     ctx.beginPath();
     ctx.arc(0, 0, 4.5, Math.PI * 1.9, Math.PI * 0.6, true);
     ctx.stroke();
-    ctx.fillStyle = rgba(grade.frame, 0.9);
+    ctx.fillStyle = rgba(grade.frame, 0.45);
     ctx.beginPath();
     ctx.arc(13, 0, 2.2, 0, TAU);
     ctx.fill();
@@ -390,8 +390,8 @@ export function drawStoryFlourish(ctx, x, y, w, h, levelId, t) {
   ctx.save();
   ctx.translate(mx, y + h - 9);
   ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = rgba(grade.frame, 0.85);
-  ctx.fillRect(-3, -3, 6, 6);
+  ctx.fillStyle = rgba(grade.frame, 0.4);
+  ctx.fillRect(-2.5, -2.5, 5, 5);
   ctx.restore();
   ctx.restore();
 }
